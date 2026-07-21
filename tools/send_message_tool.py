@@ -614,6 +614,19 @@ def _parse_target_ref(platform_name: str, target_ref: str):
     # XMPP JIDs (user@server or room@conference.server) are explicit
     if platform_name == "xmpp" and "@" in target_ref:
         return target_ref, None, True
+    # Plugin extension point: allow a platform to register a custom target parser
+    # for opaque native identifiers (e.g. Photon Spectrum space ids).
+    try:
+        from gateway.platform_registry import platform_registry
+
+        entry = platform_registry.get(platform_name)
+        if entry is not None and entry.target_parser is not None:
+            parsed = entry.target_parser(target_ref)
+            if parsed is not None:
+                chat_id, thread_id = parsed
+                return chat_id, thread_id, True
+    except Exception:
+        pass
     return None, None, False
 
 

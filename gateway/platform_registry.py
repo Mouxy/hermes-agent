@@ -141,6 +141,20 @@ class PlatformEntry:
     # resolve the default chat/room ID.  Empty = no cron home-channel support.
     cron_deliver_env_var: str = ""
 
+    # Optional: parse an explicit platform-native target reference into
+    # ``(chat_id, thread_id)``.  Return ``None`` to fall through to the core
+    # parsers and channel-name resolution.  Lets a plugin teach send_message
+    # about opaque native identifiers (e.g. Photon Spectrum space ids) without
+    # adding platform-specific conditionals to core.
+    target_parser: Optional[Callable[[str], Optional[tuple[str, Optional[str]]]]] = None
+
+    # Optional: extensions that this platform natively treats as audio, in
+    # addition to the shared set used by the gateway media router.  Example:
+    # Photon iMessage accepts ``.caf``, so the plugin registers
+    # ``frozenset({".caf"})`` and the gateway routes those files to
+    # ``send_voice()`` instead of ``send_document()``.
+    native_audio_extensions: frozenset = field(default_factory=frozenset)
+
     # ── Standalone (out-of-process) sending ──
     # Optional: async coroutine that delivers a message without a live
     # gateway adapter.  Called by ``tools/send_message_tool._send_via_adapter``

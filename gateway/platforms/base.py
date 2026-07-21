@@ -129,9 +129,23 @@ def should_send_media_as_audio(platform, ext: str, is_voice: bool = False) -> bo
     returning ``False``.
     """
     normalized_ext = (ext or "").lower()
+    platform_name = _platform_name(platform)
+
+    # Plugin extension point: platforms can register extra native audio
+    # extensions (e.g. Photon iMessage accepts .caf).  These always route
+    # to the audio sender regardless of the shared _AUDIO_EXTS set.
+    try:
+        from gateway.platform_registry import platform_registry
+
+        entry = platform_registry.get(platform_name)
+        if entry is not None and normalized_ext in entry.native_audio_extensions:
+            return True
+    except Exception:
+        pass
+
     if normalized_ext not in _AUDIO_EXTS:
         return False
-    if _platform_name(platform) == "telegram":
+    if platform_name == "telegram":
         if normalized_ext in _TELEGRAM_VOICE_EXTS:
             return is_voice
         return normalized_ext in _TELEGRAM_AUDIO_ATTACHMENT_EXTS
