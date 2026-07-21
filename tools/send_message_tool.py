@@ -584,6 +584,17 @@ def _parse_target_ref(platform_name: str, target_ref: str):
         topic = target_ref.strip()
         if topic:
             return topic, None, True
+    # Photon Spectrum space ids: opaque group GUIDs, or iMessage DM ids of the
+    # form `any;-;+<E.164>` (e.g. `any;-;+15555551234`). Both are native space
+    # identifiers that the adapter passes verbatim to the sidecar; they must not
+    # fall through to channel-name resolution, which has no directory entry for
+    # these opaque ids.
+    if platform_name == "photon":
+        if target_ref.startswith("any;-;") or target_ref.startswith("group;"):
+            return target_ref.strip(), None, True
+        # The sidecar also accepts bare E.164 numbers, but keep that opt-in via
+        # the generic _PHONE_PLATFORMS handler below.
+
     if platform_name == "email":
         match = _EMAIL_TARGET_RE.fullmatch(target_ref)
         if match:
